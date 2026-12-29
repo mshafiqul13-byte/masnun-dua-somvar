@@ -848,9 +848,11 @@
     <div class="card rounded-3xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-base sm:text-lg font-bold">🎨 কালারফুল দোয়া কার্ড</h2>
-        <button id="closePosterBtn" type="button" aria-label="বন্ধ করুন" class="p-1.5 rounded-lg soft-box cursor-pointer">
+        <div class="flex items-center gap-1.5">
+          <button id="backPosterBtn" type="button" class="px-2.5 py-1 rounded-xl soft-box text-xs font-bold cursor-pointer hover:border-emerald-600">← ফিরে যান</button>
+          <button id="closePosterBtn" type="button" aria-label="বন্ধ করুন" class="p-1.5 rounded-lg soft-box cursor-pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+        </button></div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2 mb-3 text-xs">
@@ -886,12 +888,17 @@
   <!-- Tab-wise Period Goals Dashboard Modal -->
   <div id="goalsModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/55">
     <div class="card rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
-      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b" style="border-color: var(--border);">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">🎯 ট্যাব-ওয়াইজ টারগেট ও অগ্রগতি</h3>
-          <p id="goalsPeriodLabel" class="text-xs mt-0.5" style="color: var(--muted);">চলতি সপ্তাহ</p>
+      <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b sticky top-0 z-10 pt-1" style="border-color: var(--border); background: var(--surface);">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="backGoalsBtn" type="button" class="px-2.5 py-1.5 rounded-xl soft-box text-xs font-bold flex items-center gap-1 cursor-pointer hover:border-emerald-600 shrink-0">
+            ← ফিরে যান
+          </button>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-lg font-bold truncate">🎯 টারগেট ও অগ্রগতি</h3>
+            <p id="goalsPeriodLabel" class="text-[11px] truncate" style="color: var(--muted);">চলতি সপ্তাহ</p>
+          </div>
         </div>
-        <button id="closeGoalsBtn" type="button" class="w-8 h-8 rounded-full soft-box flex items-center justify-center cursor-pointer text-sm">✕</button>
+        <button id="closeGoalsBtn" type="button" aria-label="বন্ধ করুন" class="w-8 h-8 rounded-full soft-box flex items-center justify-center cursor-pointer text-sm shrink-0">✕</button>
       </div>
 
       <!-- Period Tabs -->
@@ -3856,6 +3863,8 @@
     }
 
     document.getElementById('closePosterBtn').addEventListener('click', closePosterModal);
+    const backPosterBtn = document.getElementById('backPosterBtn');
+    if (backPosterBtn) backPosterBtn.addEventListener('click', closePosterModal);
     posterModal.addEventListener('click', (e) => { if (e.target === posterModal) closePosterModal(); });
     document.querySelectorAll('.poster-theme-btn').forEach((b) => {
       b.addEventListener('click', () => {
@@ -4149,15 +4158,16 @@
         const tabItems = t.id === 'amal' ? PROPHET_AMALS : getAllDuas().filter((d) => d.category === t.id);
         const memDone = tabItems.filter((it) => state.memorized && state.memorized[it.id]).length;
         const rangeVal = (state.goalNumberRanges && state.goalNumberRanges[activeGoalPeriod] && state.goalNumberRanges[activeGoalPeriod][t.id]) || '';
-        const openNums = !!window._openGoalNums[t.id];
+        const openNums = window._openGoalNums[t.id] !== false;
         const doneBadge = done >= tgt ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold text-white" style="background: #059669;">পূর্ণ ✓</span>` : '';
         return `
           <div class="soft-box rounded-2xl p-3 sm:p-3.5" data-goal-row="${t.id}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-base">${t.icon}</span>
                 <span class="font-bold text-sm">${t.label}</span>
                 ${doneBadge}
+                ${rangeVal ? `<span class="text-[11px] px-2 py-0.5 rounded-full font-bold" style="background: var(--gold-soft); color: var(--gold);">🎯 নং: ${escapeHtml(rangeVal)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-bold" style="color: ${t.color};">${toBn(done)} / ${toBn(tgt)} (${toBn(pct)}%)</span>
@@ -4221,6 +4231,8 @@
       el.addEventListener('click', () => openGoalsModal(el.dataset.openPeriod));
     });
     document.getElementById('closeGoalsBtn').addEventListener('click', closeGoalsModal);
+    const backGoalsBtn = document.getElementById('backGoalsBtn');
+    if (backGoalsBtn) backGoalsBtn.addEventListener('click', closeGoalsModal);
     goalsModal.addEventListener('click', (e) => { if (e.target === goalsModal) closeGoalsModal(); });
 
     document.querySelectorAll('.goal-period-btn').forEach((btn) => {
@@ -4252,8 +4264,15 @@
         if (!state.goalTargets[activeGoalPeriod]) state.goalTargets[activeGoalPeriod] = {};
         state.goalTargets[activeGoalPeriod][tabId] = val;
         saveJSON('masnun_goal_targets', state.goalTargets);
+        const rInput = document.querySelector(`input[data-goal-range-input="${tabId}"]`);
+        if (rInput) {
+          if (!state.goalNumberRanges) state.goalNumberRanges = { week: {}, month: {}, year: {} };
+          if (!state.goalNumberRanges[activeGoalPeriod]) state.goalNumberRanges[activeGoalPeriod] = {};
+          state.goalNumberRanges[activeGoalPeriod][tabId] = rInput.value.trim();
+          saveJSON('masnun_goal_ranges', state.goalNumberRanges);
+        }
         renderGoalsModal();
-        showToast('নতুন টারগেট সেভ হয়েছে ✓');
+        showToast('টারগেট ও দোয়া নং সেভ হয়েছে ✓');
       } else if (act === 'save-range') {
         const input = document.querySelector(`input[data-goal-range-input="${tabId}"]`);
         const val = (input && input.value || '').trim();
@@ -4265,7 +4284,8 @@
         showToast(val ? `টার্গেট দোয়া নং "${val}" সেভ হয়েছে ✓` : 'দোয়া নং নোট মুছে ফেলা হয়েছে');
       } else if (act === 'toggle-nums') {
         if (!window._openGoalNums) window._openGoalNums = {};
-        window._openGoalNums[tabId] = !window._openGoalNums[tabId];
+        const curOpen = window._openGoalNums[tabId] !== false;
+        window._openGoalNums[tabId] = !curOpen;
         renderGoalsModal();
       } else if (act === 'tick-mem') {
         const duaId = btn.dataset.duaId;
@@ -4398,6 +4418,40 @@
     // Init
     applyPrefs();
     render();
+  </script>
+  <!-- Quick Back to সূচিপত্র Floating Button -->
+  <button id="backToTocBtn" type="button" class="hidden fixed bottom-20 left-4 z-40 px-3 py-2 rounded-full shadow-lg text-xs font-bold text-white cursor-pointer flex items-center gap-1.5" style="background: var(--emerald);" aria-label="সূচিপত্রে ফিরে যান">
+    ↑ সূচিপত্র
+  </button>
+  <script>
+    (function() {
+      const btn = document.getElementById('backToTocBtn');
+      if (!btn) return;
+      window.addEventListener('scroll', () => {
+        if (window.pageYOffset > 520) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
+      }, { passive: true });
+      btn.addEventListener('click', () => {
+        const toc = document.getElementById('tocSection');
+        if (toc && !toc.classList.contains('hidden')) {
+          const y = Math.max(0, toc.getBoundingClientRect().top + window.pageYOffset - 16);
+          window.scrollTo({ top: y, behavior: 'smooth' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['goalsModal', 'posterModal', 'targetModal', 'addDuaModal', 'profileModal', 'tasbihModal', 'installModal'].forEach((id) => {
+            const m = document.getElementById(id);
+            if (m && !m.classList.contains('hidden')) {
+              m.classList.add('hidden');
+              m.classList.remove('flex');
+            }
+          });
+        }
+      });
+    })();
   </script>
 </body>
 </html>

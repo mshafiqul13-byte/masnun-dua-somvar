@@ -104,8 +104,7 @@
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      content-visibility: auto;
-      contain-intrinsic-size: 300px;
+      scroll-margin-top: 16px;
       transition: border-color 0.2s ease;
     }
 
@@ -2622,8 +2621,8 @@
           data-toc-id="${item.id}"
           class="text-left px-3 py-2 rounded-xl soft-box hover:border-emerald-600 transition flex items-center gap-2 text-xs sm:text-sm cursor-pointer min-w-0"
         >
-          <span class="shrink-0 w-6 h-6 rounded-md text-[11px] font-bold flex items-center justify-center" style="background: var(--emerald-soft); color: var(--emerald);">
-            ${toBn(idx + 1)}
+          <span data-toc-badge="${item.id}" class="shrink-0 min-w-[1.5rem] h-6 px-1 rounded-md text-[11px] font-bold flex items-center justify-center ${state.memorized && state.memorized[item.id] ? 'text-white' : ''}" style="${state.memorized && state.memorized[item.id] ? 'background: var(--emerald);' : 'background: var(--emerald-soft); color: var(--emerald);'}">
+            ${toBn(idx + 1)}${state.memorized && state.memorized[item.id] ? '✓' : ''}
           </span>
           <span class="truncate font-medium">${escapeHtml(item.title)}</span>
         </button>
@@ -2669,9 +2668,9 @@
               <div class="flex items-start justify-between gap-3 mb-3">
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <span class="text-xs font-bold px-2 py-0.5 rounded-md" style="background: var(--emerald-soft); color: var(--emerald);">
-                      #${toBn(idx + 1)}
-                    </span>
+                    <button type="button" data-action="toggle-memorized" data-id="${a.id}" data-num="${idx + 1}" title="মুখস্ত/সম্পন্ন টিক দিন বা তুলুন" class="mem-badge text-xs font-bold px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-85 ${state.memorized && state.memorized[a.id] ? 'text-white' : ''}" style="${state.memorized && state.memorized[a.id] ? 'background: var(--emerald);' : 'background: var(--emerald-soft); color: var(--emerald);'}">
+                      #${toBn(idx + 1)}${state.memorized && state.memorized[a.id] ? ' ✓' : ''}
+                    </button>
                     <h2 class="text-base sm:text-lg font-bold leading-snug">${escapeHtml(a.title)}</h2>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -2751,9 +2750,9 @@
             <div class="flex items-start justify-between gap-3 mb-4">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-md" style="background: var(--emerald-soft); color: var(--emerald);">
-                    #${toBn(idx + 1)}
-                  </span>
+                  <button type="button" data-action="toggle-memorized" data-id="${d.id}" data-num="${idx + 1}" title="মুখস্ত সম্পন্ন হলে এই নম্বরে টিক দিন" class="mem-badge text-xs font-bold px-2 py-0.5 rounded-md cursor-pointer transition hover:opacity-85 ${state.memorized && state.memorized[d.id] ? 'text-white' : ''}" style="${state.memorized && state.memorized[d.id] ? 'background: var(--emerald);' : 'background: var(--emerald-soft); color: var(--emerald);'}">
+                    #${toBn(idx + 1)}${state.memorized && state.memorized[d.id] ? ' ✓' : ''}
+                  </button>
                   <h2 class="text-base sm:text-lg font-bold leading-snug">${escapeHtml(d.title)}</h2>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -3025,9 +3024,10 @@
       const targetId = btn.dataset.tocId;
       const card = document.querySelector(`article[data-id="${targetId}"]`);
       if (card) {
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const y = Math.max(0, card.getBoundingClientRect().top + window.pageYOffset - 16);
+        window.scrollTo({ top: y, behavior: 'smooth' });
         card.style.boxShadow = '0 0 0 3px var(--gold)';
-        setTimeout(() => { card.style.boxShadow = ''; }, 1600);
+        setTimeout(() => { card.style.boxShadow = ''; }, 1800);
       }
     });
 
@@ -3117,6 +3117,8 @@
         customDuas: state.customDuas,
         customTargets: state.customTargets,
         goalTargets: state.goalTargets,
+        goalNumberRanges: state.goalNumberRanges,
+        memorized: state.memorized,
         periodLogs: state.periodLogs,
         bookmarks: state.bookmarks,
         prefs: state.prefs
@@ -3151,6 +3153,14 @@
           if (data.goalTargets && typeof data.goalTargets === 'object') {
             state.goalTargets = data.goalTargets;
             saveJSON('masnun_goal_targets', state.goalTargets);
+          }
+          if (data.goalNumberRanges && typeof data.goalNumberRanges === 'object') {
+            state.goalNumberRanges = data.goalNumberRanges;
+            saveJSON('masnun_goal_ranges', state.goalNumberRanges);
+          }
+          if (data.memorized && typeof data.memorized === 'object') {
+            state.memorized = data.memorized;
+            saveJSON('masnun_memorized', state.memorized);
           }
           if (data.periodLogs && typeof data.periodLogs === 'object') {
             state.periodLogs = data.periodLogs;
@@ -3988,6 +3998,8 @@
     }
 
     state.goalTargets = loadJSON('masnun_goal_targets', null) || cloneDefaultGoals();
+    state.goalNumberRanges = loadJSON('masnun_goal_ranges', null) || { week: {}, month: {}, year: {} };
+    state.memorized = loadJSON('masnun_memorized', null) || {};
     state.periodLogs = loadJSON('masnun_period_logs', null) || { week: {}, month: {}, year: {}, autoDays: {} };
     if (!state.periodLogs.week) state.periodLogs.week = {};
     if (!state.periodLogs.month) state.periodLogs.month = {};
@@ -4083,8 +4095,8 @@
 
     function isTabCompletedToday(tabId) {
       if (tabId === 'amal') {
-        const doneAmal = AMAL_DATA.filter((a) => state.amalDone && state.amalDone[a.id]).length;
-        return doneAmal >= AMAL_DATA.length && AMAL_DATA.length > 0;
+        const doneAmal = PROPHET_AMALS.filter((a) => state.amalDone && state.amalDone[a.id]).length;
+        return doneAmal >= PROPHET_AMALS.length && PROPHET_AMALS.length > 0;
       }
       const list = getAllDuas().filter((d) => d.category === tabId);
       if (!list.length) return false;
@@ -4129,10 +4141,15 @@
 
       const listEl = document.getElementById('goalsTabList');
       if (!listEl) return;
+      if (!window._openGoalNums) window._openGoalNums = {};
       listEl.innerHTML = GOAL_TABS.map((t) => {
         const done = getGoalDone(activeGoalPeriod, t.id);
         const tgt = getGoalTarget(activeGoalPeriod, t.id);
         const pct = tgt > 0 ? Math.min(100, Math.round((done / tgt) * 100)) : 0;
+        const tabItems = t.id === 'amal' ? PROPHET_AMALS : getAllDuas().filter((d) => d.category === t.id);
+        const memDone = tabItems.filter((it) => state.memorized && state.memorized[it.id]).length;
+        const rangeVal = (state.goalNumberRanges && state.goalNumberRanges[activeGoalPeriod] && state.goalNumberRanges[activeGoalPeriod][t.id]) || '';
+        const openNums = !!window._openGoalNums[t.id];
         const doneBadge = done >= tgt ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full font-bold text-white" style="background: #059669;">পূর্ণ ✓</span>` : '';
         return `
           <div class="soft-box rounded-2xl p-3 sm:p-3.5" data-goal-row="${t.id}">
@@ -4151,12 +4168,31 @@
             <div class="h-2 rounded-full overflow-hidden mb-2.5" style="background: var(--border);">
               <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background: ${t.color};"></div>
             </div>
-            <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
               <span style="color: var(--muted);">লক্ষ্য সংখ্যা (${activeGoalPeriod === 'week' ? 'সপ্তাহে' : activeGoalPeriod === 'month' ? 'মাসে' : 'বছরে'}):</span>
               <div class="flex items-center gap-1.5">
                 <input type="number" min="1" max="3650" value="${tgt}" data-goal-input="${t.id}" class="w-20 px-2 py-1 rounded-lg border text-xs font-bold text-center" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
                 <button type="button" data-goal-act="save-target" data-tab="${t.id}" class="px-2.5 py-1 rounded-lg font-semibold text-white cursor-pointer" style="background: var(--emerald);">সেভ</button>
               </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
+              <span style="color: var(--muted);">টার্গেট দোয়া নং (যেমন: ১-৭):</span>
+              <div class="flex items-center gap-1.5">
+                <input type="text" placeholder="যেমন: ১-৫" value="${escapeHtml(rangeVal)}" data-goal-range-input="${t.id}" class="w-28 px-2 py-1 rounded-lg border text-xs font-medium text-center" style="background: var(--surface); border-color: var(--border); color: var(--text);" />
+                <button type="button" data-goal-act="save-range" data-tab="${t.id}" class="px-2.5 py-1 rounded-lg font-semibold soft-box hover:border-emerald-600 cursor-pointer">সেভ</button>
+              </div>
+            </div>
+            <div class="pt-2 border-t flex items-center justify-between gap-2 text-xs" style="border-color: var(--border);">
+              <span class="font-semibold" style="color: var(--emerald);">মুখস্ত ✓: ${toBn(memDone)} / ${toBn(tabItems.length)} টি</span>
+              <button type="button" data-goal-act="toggle-nums" data-tab="${t.id}" class="px-2.5 py-1 rounded-lg soft-box font-semibold hover:border-emerald-600 cursor-pointer">
+                ${openNums ? 'নম্বর লুকান ▴' : 'দোয়া নং টিক দিন ▾'}
+              </button>
+            </div>
+            <div class="${openNums ? 'flex' : 'hidden'} flex-wrap gap-1.5 mt-2.5">
+              ${tabItems.map((it, idx) => {
+                const isMem = !!(state.memorized && state.memorized[it.id]);
+                return `<button type="button" data-goal-act="tick-mem" data-tab="${t.id}" data-dua-id="${it.id}" data-num="${idx + 1}" title="${escapeHtml(it.title)}" class="min-w-[2.2rem] h-8 px-1.5 rounded-lg text-xs font-bold cursor-pointer border transition ${isMem ? 'text-white' : ''}" style="${isMem ? 'background: #059669; border-color: #059669;' : 'background: var(--surface); border-color: var(--border); color: var(--text);'}">${toBn(idx + 1)}${isMem ? '✓' : ''}</button>`;
+              }).join('')}
             </div>
           </div>`;
       }).join('');
@@ -4218,6 +4254,56 @@
         saveJSON('masnun_goal_targets', state.goalTargets);
         renderGoalsModal();
         showToast('নতুন টারগেট সেভ হয়েছে ✓');
+      } else if (act === 'save-range') {
+        const input = document.querySelector(`input[data-goal-range-input="${tabId}"]`);
+        const val = (input && input.value || '').trim();
+        if (!state.goalNumberRanges) state.goalNumberRanges = { week: {}, month: {}, year: {} };
+        if (!state.goalNumberRanges[activeGoalPeriod]) state.goalNumberRanges[activeGoalPeriod] = {};
+        state.goalNumberRanges[activeGoalPeriod][tabId] = val;
+        saveJSON('masnun_goal_ranges', state.goalNumberRanges);
+        renderGoalsModal();
+        showToast(val ? `টার্গেট দোয়া নং "${val}" সেভ হয়েছে ✓` : 'দোয়া নং নোট মুছে ফেলা হয়েছে');
+      } else if (act === 'toggle-nums') {
+        if (!window._openGoalNums) window._openGoalNums = {};
+        window._openGoalNums[tabId] = !window._openGoalNums[tabId];
+        renderGoalsModal();
+      } else if (act === 'tick-mem') {
+        const duaId = btn.dataset.duaId;
+        const num = parseInt(btn.dataset.num || '1', 10);
+        if (!state.memorized) state.memorized = {};
+        const next = !state.memorized[duaId];
+        if (next) state.memorized[duaId] = true;
+        else delete state.memorized[duaId];
+        saveJSON('masnun_memorized', state.memorized);
+        // Sync card badge + TOC badge if currently visible
+        const cardBadge = document.querySelector(`button[data-action="toggle-memorized"][data-id="${duaId}"]`);
+        if (cardBadge) {
+          cardBadge.textContent = next ? `#${toBn(num)} ✓` : `#${toBn(num)}`;
+          if (next) {
+            cardBadge.classList.add('text-white');
+            cardBadge.style.background = 'var(--emerald)';
+            cardBadge.style.color = '#fff';
+          } else {
+            cardBadge.classList.remove('text-white');
+            cardBadge.style.background = 'var(--emerald-soft)';
+            cardBadge.style.color = 'var(--emerald)';
+          }
+        }
+        const tocB = document.querySelector(`[data-toc-badge="${duaId}"]`);
+        if (tocB) {
+          tocB.textContent = next ? `${toBn(num)}✓` : `${toBn(num)}`;
+          if (next) {
+            tocB.classList.add('text-white');
+            tocB.style.background = 'var(--emerald)';
+            tocB.style.color = '#fff';
+          } else {
+            tocB.classList.remove('text-white');
+            tocB.style.background = 'var(--emerald-soft)';
+            tocB.style.color = 'var(--emerald)';
+          }
+        }
+        playTick(next);
+        renderGoalsModal();
       }
     });
 
@@ -4227,7 +4313,7 @@
         const todayKey = `${getDateStr()}:${t.id}`;
         if (state.periodLogs.autoDays[todayKey]) return;
         const hasAny = t.id === 'amal'
-          ? AMAL_DATA.some((a) => state.amalDone && state.amalDone[a.id])
+          ? PROPHET_AMALS.some((a) => state.amalDone && state.amalDone[a.id])
           : getAllDuas().some((d) => d.category === t.id && (state.counts[d.id] || 0) >= getTargetCount(d));
         if (hasAny) {
           state.periodLogs.autoDays[todayKey] = true;
@@ -4260,6 +4346,43 @@
       const btn = e.target.closest('button[data-action]');
       if (!btn) return;
       const act = btn.dataset.action;
+      if (act === 'toggle-memorized') {
+        const id = btn.dataset.id;
+        const num = parseInt(btn.dataset.num || '1', 10);
+        if (!state.memorized) state.memorized = {};
+        const next = !state.memorized[id];
+        if (next) state.memorized[id] = true;
+        else delete state.memorized[id];
+        saveJSON('masnun_memorized', state.memorized);
+        // Surgical DOM update on card badge
+        btn.textContent = next ? `#${toBn(num)} ✓` : `#${toBn(num)}`;
+        if (next) {
+          btn.classList.add('text-white');
+          btn.style.background = 'var(--emerald)';
+          btn.style.color = '#fff';
+        } else {
+          btn.classList.remove('text-white');
+          btn.style.background = 'var(--emerald-soft)';
+          btn.style.color = 'var(--emerald)';
+        }
+        // Sync TOC badge if present
+        const tocB = document.querySelector(`[data-toc-badge="${id}"]`);
+        if (tocB) {
+          tocB.textContent = next ? `${toBn(num)}✓` : `${toBn(num)}`;
+          if (next) {
+            tocB.classList.add('text-white');
+            tocB.style.background = 'var(--emerald)';
+            tocB.style.color = '#fff';
+          } else {
+            tocB.classList.remove('text-white');
+            tocB.style.background = 'var(--emerald-soft)';
+            tocB.style.color = 'var(--emerald)';
+          }
+        }
+        playTick(next);
+        showToast(next ? `দোয়া #${toBn(num)} মুখস্ত সম্পন্ন হিসেবে টিক দেওয়া হয়েছে ✓` : `দোয়া #${toBn(num)} থেকে মুখস্ত টিক তোলা হয়েছে`);
+        return;
+      }
       if (act === 'amal-toggle') {
         maybeAutoLogTabCompletion('amal');
       } else if (act === 'count') {

@@ -4440,15 +4440,101 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       });
+      // Bulletproof Hardware / Browser Back Button & On-Screen Back Controller
+      const MODAL_IDS = ['goalsModal', 'posterModal', 'targetModal', 'addDuaModal', 'profileModal', 'tasbihModal', 'installModal', 'assistantModal'];
+      let openStack = [];
+      let suppressPop = false;
+      let tabHistory = [];
+
+      function isOpen(id) {
+        const el = document.getElementById(id);
+        return !!(el && !el.classList.contains('hidden'));
+      }
+
+      function closeModalById(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function getTopOpenModal() {
+        for (let i = openStack.length - 1; i >= 0; i--) {
+          if (isOpen(openStack[i])) return openStack[i];
+        }
+        for (let i = 0; i < MODAL_IDS.length; i++) {
+          if (isOpen(MODAL_IDS[i])) return MODAL_IDS[i];
+        }
+        return null;
+      }
+
+      // Observe modal visibility changes automatically
+      const observer = new MutationObserver(() => {
+        MODAL_IDS.forEach((id) => {
+          const open = isOpen(id);
+          const idx = openStack.indexOf(id);
+          if (open && idx === -1) {
+            openStack.push(id);
+            try { history.pushState({ masnunOverlay: id }, ''); } catch (e) {}
+          } else if (!open && idx !== -1) {
+            openStack.splice(idx, 1);
+          }
+        });
+      });
+      MODAL_IDS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+      });
+
+      // Track tab history for Back button navigation between tabs
+      document.querySelectorAll('.tab-btn').forEach((tb) => {
+        tb.addEventListener('click', () => {
+          if (typeof state !== 'undefined' && state.activeTab) {
+            const target = tb.dataset.tab;
+            if (target && target !== tabHistory[tabHistory.length - 1]) {
+              tabHistory.push(target);
+              if (tabHistory.length > 20) tabHistory.shift();
+              try { history.pushState({ masnunTab: target }, ''); } catch (e) {}
+            }
+          }
+        });
+      });
+
+      // Android / iOS / Browser Back button handler
+      window.addEventListener('popstate', () => {
+        if (suppressPop) { suppressPop = false; return; }
+        const top = getTopOpenModal();
+        if (top) {
+          closeModalById(top);
+          openStack = openStack.filter((x) => x !== top);
+          return;
+        }
+        if (tabHistory.length > 1) {
+          tabHistory.pop();
+          const prevTab = tabHistory[tabHistory.length - 1];
+          const prevBtn = document.querySelector(`.tab-btn[data-tab="${prevTab}"]`);
+          if (prevBtn) prevBtn.click();
+        }
+      });
+
+      // Also guarantee on-screen Back buttons work even with direct capture listener
+      document.addEventListener('click', (e) => {
+        const backBtn = e.target.closest('#backGoalsBtn, #backPosterBtn');
+        if (backBtn) {
+          const modalId = backBtn.id === 'backGoalsBtn' ? 'goalsModal' : 'posterModal';
+          closeModalById(modalId);
+          openStack = openStack.filter((x) => x !== modalId);
+        }
+      }, true);
+
+      // Escape key support (desktop)
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
-          ['goalsModal', 'posterModal', 'targetModal', 'addDuaModal', 'profileModal', 'tasbihModal', 'installModal'].forEach((id) => {
-            const m = document.getElementById(id);
-            if (m && !m.classList.contains('hidden')) {
-              m.classList.add('hidden');
-              m.classList.remove('flex');
-            }
-          });
+          const top = getTopOpenModal();
+          if (top) {
+            closeModalById(top);
+            openStack = openStack.filter((x) => x !== top);
+          }
         }
       });
     })();
